@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capitals &amp; Flags Quiz</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #00f0ff;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b, var(--bg) 65%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .badge.timer.low {
+      border-color: var(--wrong);
+      color: #fca5a5;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.7rem;
+      background: linear-gradient(90deg, #00f0ff, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .question-box {
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .q-type {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .q-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .q-flag {
+      font-size: 3.5rem;
+      line-height: 1;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .opt-btn.flag-opt {
+      font-size: 2rem;
+      padding: 10px;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .opt-btn.correct {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--correct);
+      color: #86efac;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--wrong);
+      color: #fca5a5;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .primary-btn {
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #00f0ff, #6366f1);
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .stats-grid {
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+    }
+
+    .stat-num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .feedback {
+      min-height: 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <span class="badge">High Score: <span id="highScoreTop">0</span>/10</span>
+      <span class="badge" id="roundBadge" style="display:none;">Round <span id="roundNum">1</span>/10</span>
+      <span class="badge timer" id="timerBadge" style="display:none;">⏱ <span id="timeLeft">15</span>s</span>
+    </div>
+
+    <!-- Start Screen -->
+    <section id="startScreen" class="screen active">
+      <h1>Capitals &amp; Flags</h1>
+      <p>10 rounds. Pick the right capital or flag from 4 options before the 15-second timer runs out. Your best score is saved automatically.</p>
+      <div class="stats-grid">
+        <div>
+          <div class="stat-num">10</div>
+          <div class="stat-label">Rounds</div>
+        </div>
+        <div>
+          <div class="stat-num">15s</div>
+          <div class="stat-label">Per Round</div>
+        </div>
+        <div>
+          <div class="stat-num" id="highScoreStart">0</div>
+          <div class="stat-label">Best Score</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="startBtn">Start Game</button>
+    </section>
+
+    <!-- Quiz Screen -->
+    <section id="quizScreen" class="screen">
+      <div class="top-bar" style="padding:0;">
+        <span>Score: <strong id="scoreNum" style="color:var(--text);">0</strong></span>
+        <span id="progressText">1 of 10</span>
+      </div>
+
+      <div class="question-box">
+        <div class="q-type" id="qType">Capital Question</div>
+        <div class="q-flag" id="qFlag" style="display:none;"></div>
+        <div class="q-text" id="qText">What is the capital of...?</div>
+      </div>
+
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </section>
+
+    <!-- End Screen -->
+    <section id="endScreen" class="screen">
+      <h1>Game Over!</h1>
+      <p id="endMessage">Nice run!</p>
+      <div class="stats-grid">
+        <div>
+          <div class="stat-num" id="finalScore">0/10</div>
+          <div class="stat-label">Your Score</div>
+        </div>
+        <div>
+          <div class="stat-num" id="finalHighScore">0/10</div>
+          <div class="stat-label">High Score</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="restartBtn">Play Again</button>
+    </section>
+  </main>
+
+  <script>
+    const COUNTRIES = [
+      { country: "Japan", capital: "Tokyo", flag: "🇯🇵" },
+      { country: "France", capital: "Paris", flag: "🇫🇷" },
+      { country: "Brazil", capital: "Brasília", flag: "🇧🇷" },
+      { country: "Egypt", capital: "Cairo", flag: "🇪🇬" },
+      { country: "Canada", capital: "Ottawa", flag: "🇨🇦" },
+      { country: "Australia", capital: "Canberra", flag: "🇦🇺" },
+      { country: "Germany", capital: "Berlin", flag: "🇩🇪" },
+      { country: "India", capital: "New Delhi", flag: "🇮🇳" },
+      { country: "Italy", capital: "Rome", flag: "🇮🇹" },
+      { country: "Spain", capital: "Madrid", flag: "🇪🇸" },
+      { country: "South Korea", capital: "Seoul", flag: "🇰🇷" },
+      { country: "Mexico", capital: "Mexico City", flag: "🇲🇽" },
+      { country: "United Kingdom", capital: "London", flag: "🇬🇧" },
+      { country: "UAE", capital: "Abu Dhabi", flag: "🇦🇪" },
+      { country: "Turkey", capital: "Ankara", flag: "🇹🇷" },
+      { country: "Argentina", capital: "Buenos Aires", flag: "🇦🇷" },
+      { country: "South Africa", capital: "Pretoria", flag: "🇿🇦" },
+      { country: "Thailand", capital: "Bangkok", flag: "🇹🇭" },
+      { country: "Sweden", capital: "Stockholm", flag: "🇸🇪" },
+      { country: "Greece", capital: "Athens", flag: "🇬🇷" }
+    ];
+
+    const TOTAL_ROUNDS = 10;
+    const ROUND_TIME = 15;
+    const STORAGE_KEY = "capitals_flags_high_score";
+
+    let round = 0;
+    let score = 0;
+    let timer = null;
+    let timeLeft = ROUND_TIME;
+    let questions = [];
+    let highScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const endScreen = document.getElementById("endScreen");
+    const roundBadge = document.getElementById("roundBadge");
+    const timerBadge = document.getElementById("timerBadge");
+    const roundNum = document.getElementById("roundNum");
+    const timeLeftEl = document.getElementById("timeLeft");
+    const scoreNum = document.getElementById("scoreNum");
+    const progressText = document.getElementById("progressText");
+    const qType = document.getElementById("qType");
+    const qFlag = document.getElementById("qFlag");
+    const qText = document.getElementById("qText");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+
+    function updateHighScoreUI() {
+      document.getElementById("highScoreTop").textContent = highScore;
+      document.getElementById("highScoreStart").textContent = highScore;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildQuestions() {
+      const picked = shuffle(COUNTRIES).slice(0, TOTAL_ROUNDS);
+      return picked.map((item, idx) => {
+        const mode = idx % 2 === 0 ? "capital" : "flag";
+        const distractors = shuffle(
+          COUNTRIES.filter((c) => c.country !== item.country)
+        ).slice(0, 3);
+        const options = shuffle([item, ...distractors]);
+        return { mode, answer: item, options };
+      });
+    }
+
+    function startGame() {
+      round = 0;
+      score = 0;
+      questions = buildQuestions();
+      startScreen.classList.remove("active");
+      endScreen.classList.remove("active");
+      quizScreen.classList.add("active");
+      roundBadge.style.display = "inline-block";
+      timerBadge.style.display = "inline-block";
+      loadRound();
+    }
+
+    function loadRound() {
+      clearInterval(timer);
+      timeLeft = ROUND_TIME;
+      timeLeftEl.textContent = timeLeft;
+      timerBadge.classList.remove("low");
+      feedbackEl.textContent = "";
+
+      const current = questions[round];
+      roundNum.textContent = round + 1;
+      progressText.textContent = `${round + 1} of ${TOTAL_ROUNDS}`;
+      scoreNum.textContent = score;
+      optionsEl.innerHTML = "";
+
+      if (current.mode === "capital") {
+        qType.textContent = "Capital Question";
+        qFlag.style.display = "block";
+        qFlag.textContent = current.answer.flag;
+        qText.textContent = `What is the capital of ${current.answer.country}?`;
+      } else {
+        qType.textContent = "Flag Question";
+        qFlag.style.display = "none";
+        qText.textContent = `Which flag belongs to ${current.answer.country}?`;
+      }
+
+      current.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = current.mode === "flag" ? "opt-btn flag-opt" : "opt-btn";
+        btn.textContent = current.mode === "capital" ? opt.capital : opt.flag;
+        btn.dataset.country = opt.country;
+        btn.addEventListener("click", () => handleAnswer(btn, opt.country === current.answer.country));
+        optionsEl.appendChild(btn);
+      });
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timeLeftEl.textContent = timeLeft;
+        if (timeLeft <= 5) timerBadge.classList.add("low");
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function lockOptions(correctCountry) {
+      const buttons = optionsEl.querySelectorAll(".opt-btn");
+      buttons.forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.country === correctCountry) {
+          b.classList.add("correct");
+        }
+      });
+    }
+
+    function handleAnswer(btn, isCorrect) {
+      clearInterval(timer);
+      const correctCountry = questions[round].answer.country;
+      lockOptions(correctCountry);
+
+      if (isCorrect) {
+        score++;
+        scoreNum.textContent = score;
+        feedbackEl.style.color = "var(--correct)";
+        feedbackEl.textContent = "Correct!";
+      } else {
+        btn.classList.add("wrong");
+        feedbackEl.style.color = "var(--wrong)";
+        feedbackEl.textContent = `Wrong! Answer: ${
+          questions[round].mode === "capital"
+            ? questions[round].answer.capital
+            : questions[round].answer.flag
+        }`;
+      }
+
+      nextRoundSoon();
+    }
+
+    function handleTimeout() {
+      const q = questions[round];
+      lockOptions(q.answer.country);
+      feedbackEl.style.color = "var(--wrong)";
+      feedbackEl.textContent = `Time's up! Answer: ${
+        q.mode === "capital" ? q.answer.capital : q.answer.flag
+      }`;
+      nextRoundSoon();
+    }
+
+    function nextRoundSoon() {
+      setTimeout(() => {
+        round++;
+        if (round < TOTAL_ROUNDS) {
+          loadRound();
+        } else {
+          endGame();
+        }
+      }, 1100);
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      quizScreen.classList.remove("active");
+      endScreen.classList.add("active");
+      roundBadge.style.display = "none";
+      timerBadge.style.display = "none";
+
+      let isNewRecord = false;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem(STORAGE_KEY, String(highScore));
+        isNewRecord = true;
+      }
+
+      updateHighScoreUI();
+      document.getElementById("finalScore").textContent = `${score}/${TOTAL_ROUNDS}`;
+      document.getElementById("finalHighScore").textContent = `${highScore}/${TOTAL_ROUNDS}`;
+      document.getElementById("endMessage").textContent = isNewRecord
+        ? "New High Score saved!"
+        : "Solid run—try to beat your best score.";
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("restartBtn").addEventListener("click", startGame);
+    updateHighScoreUI();
+  </script>
+</body>
+</html>
